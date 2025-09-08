@@ -98,7 +98,6 @@ import vn.vietmap.vietmapsdk.style.sources.GeoJsonSource
 import java.util.*
 import kotlin.math.*
 
-
 class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallback,
     ProgressChangeListener,
     OffRouteListener, MilestoneEventListener, NavigationEventListener, NavigationListener,
@@ -242,10 +241,20 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
             "buildRoute" -> {
                 buildRoute(methodCall, result)
             }
+            "selectRoute" -> {
+                val index = methodCall.argument<Int>("index")
+                if (index != null) {
+                    selectRoute(index)
+                    result.success(null)
+                } else {
+                    result.error("INVALID_ARGUMENT", "Index is required", null)
+                }
+            }
 
             "buildAndStartNavigation" -> {
                 buildRouteAndStartNavigation(methodCall, result)
             }
+
 
             "clearRoute" -> {
                 clearRoute(result)
@@ -520,6 +529,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         PluginUtilities.sendEvent(VietMapEvents.NAVIGATION_CANCELLED)
     }
 
+
     private fun startNavigation(methodCall: MethodCall, result: MethodChannel.Result) {
 
         val arguments = methodCall.arguments as? Map<*, *>
@@ -777,27 +787,60 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         navigationMapRoute?.setOnRouteSelectionChangeListener {
             routeClicked = true
 
-            currentRoute = it
-
+            reorderRoutesAndEmit(it)
             val routePoints: List<Point> =
                 currentRoute?.routeOptions()?.coordinates() as List<Point>
             animateVietmapGLForRouteOverview(padding, routePoints)
-            primaryRouteIndex = try {
-                it.routeIndex()?.toInt() ?: 0
-            } catch (e: Exception) {
-                0
-            }
+
             if (isRunning) {
                 finishNavigation(isOffRouted = true)
                 startNavigation()
             }
-            PluginUtilities.sendEvent(
-                VietMapEvents.ON_NEW_ROUTE_SELECTED, it.toJson()
-            )
+
         }
 
         vietmapGL?.addOnMapClickListener(this)
     }
+    private fun selectRoute(index: Int) {
+        directionsRoutes?.let { routes ->
+            if (index in routes.indices) {
+                val route = routes[index]
+                reorderRoutesAndEmit(route)
+            }
+        }
+    }
+    private fun reorderRoutesAndEmit(selected: DirectionsRoute) {
+        directionsRoutes?.let { routes ->
+            val mutable = routes.toMutableList()
+            val removeIdx = mutable.indexOfFirst { it.routeIndex() == selected.routeIndex() }
+            if (removeIdx >= 0) {
+                mutable.removeAt(removeIdx)
+            }
+            mutable.add(0, selected)
+
+            // highlight lại
+            navigationMapRoute?.addRoutes(mutable)
+
+            // update state
+            directionsRoutes = mutable
+            currentRoute = selected
+            primaryRouteIndex = 0
+
+            // emit route selected
+            PluginUtilities.sendEvent(
+                VietMapEvents.ON_NEW_ROUTE_SELECTED,
+                selected.toJson()
+            )
+
+            // emit lại toàn bộ list routes
+            val jsonArray = mutable.map { it.toJson() }
+            PluginUtilities.sendEvent(
+                VietMapEvents.ROUTES_BUILT,
+                jsonArray.toString()
+            )
+        }
+    }
+
 
     override fun onMapLongClick(point: LatLng): Boolean {
         val pointf = vietmapGL!!.projection.toScreenLocation(point)
@@ -904,6 +947,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                     return
                 }
                 directionsRoutes = response.body()!!.routes()
+
                 currentRoute = if (directionsRoutes!!.size <= primaryRouteIndex) {
                     directionsRoutes!![0]
                 } else {
@@ -911,6 +955,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                 }
 
                 PluginUtilities.sendEvent(VietMapEvents.ROUTE_BUILT, "${currentRoute?.toJson()}")
+
 
                 // Draw the route on the map
                 if (navigationMapRoute != null) {
@@ -936,6 +981,10 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                 } else {
                     navigationMapRoute?.addRoute(currentRoute)
                 }
+                PluginUtilities.sendEvent(
+                    VietMapEvents.ROUTES_BUILT,
+                    Gson().toJson(directionsRoutes)
+                )
 
 
                 isBuildingRoute = false
@@ -957,8 +1006,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
             }
         })
     }
-
-    private fun moveCameraToOriginOfRoute() {
+   private fun moveCameraToOriginOfRoute() {
         currentRoute?.let {
             try {
                 val originCoordinate = it.routeOptions()?.coordinates()?.get(0)
@@ -1188,7 +1236,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     private fun checkIfUserIsDrivingToOtherRoute(location: Location): Boolean {
-        directionsRoutes?.forEach {
+        directionsRoutes?.forEach { it ->
             //get list point
             snapLocationLatLng(
                 location,
@@ -1197,21 +1245,18 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                 val distance: Double = calculateDistanceBetween2Point(location, snapLocation)
                 if (distance < 30) {
                     if (it != currentRoute) {
-                        currentRoute = it
-                        currentRoute?.toJson()?.let { it1 ->
-                            PluginUtilities.sendEvent(
-                                VietMapEvents.ON_NEW_ROUTE_SELECTED,
-                                it1
-                            )
-                            return false
-                        }
+                        reorderRoutesAndEmit(it)
+                        return false
                     }
 
                 }
             }
+
         }
+
         return true
     }
+
 
     private fun snapLocationLatLng(location: Location, stepCoordinates: List<Point>): Location? {
         val snappedLocation = Location(location)

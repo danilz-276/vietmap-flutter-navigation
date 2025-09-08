@@ -217,7 +217,8 @@ class Maneuver {
       this.exit});
 
   Maneuver.fromJson(Map<String, dynamic> json) {
-    location = json['location'].cast<num>();
+    location =
+        (json['location'] != null) ? List<num>.from(json['location']) : <num>[];
     bearingBefore = json['bearing_before'];
     bearingAfter = json['bearing_after'];
     instruction = json['instruction'];
@@ -353,9 +354,12 @@ class Intersections {
       this.inIntersection});
 
   Intersections.fromJson(Map<String, dynamic> json) {
-    location = json['location'].cast<num>();
-    bearings = json['bearings'].cast<num>();
-    entry = json['entry'] != null ? json['entry'].cast<bool>() : [];
+    location =
+        (json['location'] != null) ? List<num>.from(json['location']) : <num>[];
+    bearings =
+        (json['bearings'] != null) ? List<num>.from(json['bearings']) : <num>[];
+    entry = (json['entry'] != null) ? List<bool>.from(json['entry']) : <bool>[];
+
     outIntersection = json['out'];
     inIntersection = json['in'];
   }

@@ -1,0 +1,3 @@
+<resources>
+    <attr name="navigationViewRouteStyle" format="reference"/>
+</resources>

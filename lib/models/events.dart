@@ -4,6 +4,8 @@ enum MapEvent {
   mapReady,
   routeBuilding,
   routeBuilt,
+  routesBuilt,
+  selectRoute,
   routeBuildFailed,
   routeBuildCancelled,
   routeBuildNoRoutesFound,

@@ -32,7 +32,13 @@ public func encodeRoute(route: Route) -> String {
     }
     return "{}"
 }
-    
+    // Encode array of routes
+func encodeRoutes(routes: [Route]) -> String {
+    let encodedRoutes = routes.map { encodeRoute(route: $0) }
+    return "[\(encodedRoutes.joined(separator: ","))]"
+}
+
+
 func convertRouteOption(route: Route) -> [String: Any] {
     return [
         "baseUrl": route.apiEndpoint?.description ?? "",

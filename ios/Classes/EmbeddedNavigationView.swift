@@ -84,6 +84,21 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
             {
                 strongSelf.buildRoute(arguments: arguments, flutterResult: result)
             }
+            else if(call.method == "selectRoute")
+            {
+                if let index = arguments?["index"] as? Int {
+                    strongSelf.selectRoute(at: index)
+                    result(true)
+                } else {
+                    result(FlutterError(
+                        code: "INVALID_ARGUMENT",
+                        message: "Missing or invalid index",
+                        details: nil
+                    ))
+                }
+
+                   
+            }
             else if(call.method == "clearRoute")
             {
                 strongSelf.clearRoute(arguments: arguments, result: result)
@@ -324,10 +339,17 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
         guard let current = routes.first else { return }
         strongSelf.routeResponse = current
         strongSelf.sendEvent(eventType: MapEventType.routeBuilt, data: encodeRoute(route: current))
+        
         strongSelf.routes = routes
         strongSelf._routes = routes
         strongSelf._wayPoints = current.routeOptions.waypoints
         strongSelf.coordinates = current.coordinates
+
+        let allRoutesJson = encodeRoutes(routes: routes)
+        strongSelf.sendEvent(
+            eventType: MapEventType.routesBuilt,
+            data: allRoutesJson
+        )
     }
     
     fileprivate lazy var defaultFailure: RouteRequestFailure = { [weak self] (error) in
@@ -403,6 +425,17 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
                 strongSelf.coordinates = response.coordinates
                 strongSelf.navigationMapView.setOverheadCameraView(from: strongSelf._wayPoints.first!.coordinate, along: response.coordinates!, for: strongSelf.overheadInsets)
                 strongSelf.sendEvent(eventType: MapEventType.routeBuilt, data: encodeRoute(route: response))
+                
+                guard let result = result else {
+                    print("No routes found")
+                    return
+                }
+                let allRoutesJson = encodeRoutes(routes: result)
+                strongSelf.sendEvent(
+                    eventType: MapEventType.routesBuilt,
+                    data: allRoutesJson
+                )
+            
                 flutterResult(true)
                 if startNavigation {
                     strongSelf.startNavigationEmbedded(result: flutterResult)
@@ -413,6 +446,41 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
                 strongSelf.sendEvent(eventType: MapEventType.routeBuildFailed)
             }
         }
+    }
+    func selectRoute(at index: Int) {
+        guard let routes = self.routes, !routes.isEmpty else {
+            print("selectRoute: routes is nil or empty")
+            return
+        }
+        guard routes.indices.contains(index) else {
+            print("selectRoute: index \(index) out of bounds")
+            return
+        }
+        
+        let route = routes[index]
+        isClickOnRoute = true
+        
+        self.routes!.remove(at: index)
+        self.routes!.insert(route, at: 0)
+        
+        if let _routes = self._routes, _routes.indices.contains(index) {
+            self._routes!.remove(at: index)
+            self._routes!.insert(route, at: 0)
+        }
+        
+        if isEmbeddedNavigation {
+            self.startNavigationNewRoute(route: route)
+        }
+        
+        sendEvent(
+            eventType: MapEventType.onNewRouteSelected,
+            data: encodeRoute(route: route)
+        )
+        let allRoutesJson = encodeRoutes(routes: self._routes ?? [])
+        sendEvent(
+                eventType: MapEventType.routesBuilt,
+                data: allRoutesJson
+            )
     }
     // MARK: - buildAndStartNavigation
     func buildAndStartNavigation(arguments: NSDictionary?, flutterResult: @escaping FlutterResult) {
@@ -636,6 +704,11 @@ extension FlutterMapNavigationView : NavigationMapViewDelegate {
         }
         
         sendEvent(eventType: MapEventType.onNewRouteSelected, data: encodeRoute(route: route))
+        let allRoutesJson = encodeRoutes(routes: self._routes ?? [])
+        sendEvent(
+            eventType: MapEventType.routesBuilt,
+            data: allRoutesJson
+        )
     }
 }
 

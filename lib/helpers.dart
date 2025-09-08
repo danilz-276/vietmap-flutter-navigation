@@ -17,6 +17,16 @@ Map<String, dynamic> decodeJson({required String data}) {
   return map;
 }
 
+List<dynamic> decodeJsonToList({required String data}) {
+  List<dynamic> map = [];
+  if (Platform.isAndroid) {
+    map = jsonDecode(data);
+  } else if (Platform.isIOS) {
+    map = jsonDecode(jsonDecode(data));
+  }
+  return map;
+}
+
 class VietmapHelper {
   static Future<Uint8List> getBytesFromAsset(String path) async {
     final ByteData bytes = await rootBundle.load(path);

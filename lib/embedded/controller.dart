@@ -4,14 +4,14 @@ import 'dart:developer';
 import 'dart:io';
 import 'dart:math' hide log;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:vietmap_flutter_navigation/extension.dart';
 import 'package:vietmap_flutter_navigation/models/events.dart';
 import 'package:vietmap_flutter_navigation/models/method_channel_event.dart';
 import 'package:vietmap_flutter_navigation/models/navmode.dart';
 import 'package:vietmap_flutter_navigation/models/options.dart';
 import 'package:vietmap_flutter_navigation/models/route_event.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../models/marker.dart';
 
@@ -212,6 +212,11 @@ class MapNavigationViewController {
     if (options != null) args = options.toMap();
 
     return _methodChannel.invokeMethod(MethodChannelEvent.recenter, args);
+  }
+
+  Future<void> selectRoute({required int index}) async {
+    return _methodChannel
+        .invokeMethod(MethodChannelEvent.selectRoute, {'index': index});
   }
 
   Future<void> overview({MapOptions? options}) async {

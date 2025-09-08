@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:vietmap_flutter_navigation/helpers.dart';
+
 import 'package:flutter/material.dart';
+import 'package:vietmap_flutter_navigation/helpers.dart';
 import 'package:vietmap_gl_platform_interface/vietmap_gl_platform_interface.dart';
 
 import '../embedded/controller.dart';
@@ -23,6 +24,7 @@ class NavigationView extends StatefulWidget {
       this.onRouteProgressChange,
       this.onRouteBuilding,
       this.onRouteBuilt,
+      this.onRoutesBuilt,
       this.onRouteBuildFailed,
       this.onNavigationRunning,
       this.onArrival,
@@ -54,6 +56,8 @@ class NavigationView extends StatefulWidget {
   /// This callback will called when the route is built successfully and response a [DirectionRoute] object
   /// which contains all information about the route
   final Function(DirectionRoute)? onRouteBuilt;
+
+  final Function(List<DirectionRoute>)? onRoutesBuilt;
 
   /// This callback will called when the route is built failed and response a message
   final Function(String?)? onRouteBuildFailed;
@@ -139,6 +143,18 @@ class _NavigationViewState extends State<NavigationView> {
         break;
       case MapEvent.routeBuilding:
         if (widget.onRouteBuilding != null) widget.onRouteBuilding!();
+        break;
+      case MapEvent.routesBuilt:
+        if (widget.onRoutesBuilt != null) {
+          final data = decodeJsonToList(data: e.data);
+          List<DirectionRoute> list = [];
+          for (var i in data) {
+            var parse = DirectionRoute.fromJson(i);
+            list.add(parse);
+          }
+          widget.onRoutesBuilt!(list);
+        }
+
         break;
       case MapEvent.routeBuilt:
         if (widget.onRouteBuilt != null) {

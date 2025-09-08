@@ -5,6 +5,8 @@ enum class VietMapEvents(val value: String) {
     MAP_READY("mapReady"),
     ROUTE_BUILDING("routeBuilding"),
     ROUTE_BUILT("routeBuilt"),
+    ROUTES_BUILT("routesBuilt"),
+    SELECTED_ROUTES("selectRoute"),
     ROUTE_BUILD_FAILED("routeBuildFailed"),
     ROUTE_BUILD_CANCELLED("routeBuildCancelled"),
     ROUTE_BUILD_NO_ROUTES_FOUND("routeBuildNoRoutesFound"),

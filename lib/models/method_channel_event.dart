@@ -7,6 +7,7 @@ class MethodChannelEvent {
   static const String startFreeDrive = "startFreeDrive";
   static const String startNavigation = "startNavigation";
   static const String recenter = "recenter";
+  static const String selectRoute = "selectRoute";
   static const String overview = "overview";
   static const String finishNavigation = "finishNavigation";
   static const String buildAndStartNavigation = "buildAndStartNavigation";
