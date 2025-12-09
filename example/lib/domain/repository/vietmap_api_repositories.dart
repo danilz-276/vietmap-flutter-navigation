@@ -1,16 +1,15 @@
 import 'dart:io';
 
+import 'package:dartz/dartz.dart';
 import 'package:demo_plugin_example/data/models/vietmap_place_model.dart';
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart';
 
 import '/core/failures/failure.dart';
 import '/data/models/vietmap_autocomplete_model.dart';
 import '/data/models/vietmap_reverse_model.dart';
 import '/data/repository/vietmap_api_repository.dart';
-import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
-import 'package:dartz/dartz.dart';
-import 'package:flutter/foundation.dart';
-
 import '../../core/failures/api_server_failure.dart';
 import '../../core/failures/api_timeout_failure.dart';
 import '../../core/failures/exception_failure.dart';
@@ -18,7 +17,7 @@ import '../../core/failures/exception_failure.dart';
 class VietmapApiRepositories implements VietmapApiRepository {
   late Dio _dio;
   String baseUrl = 'https://maps.vietmap.vn/api/';
-  String apiKey = 'YOUR_API_KEY_HERE';
+  String apiKey = 'ef6433bbc60792c5c02d4ce254bea302dfb99b8b42180f4c';
   VietmapApiRepositories() {
     _dio = Dio(BaseOptions(baseUrl: baseUrl));
 

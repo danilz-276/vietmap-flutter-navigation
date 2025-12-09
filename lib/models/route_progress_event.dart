@@ -40,6 +40,7 @@ class RouteProgressEvent {
   ///  Current modifier of the step the user is on.
   /// currentModifierType and currentModifier is an additional instruction on how to complete the current step.
   String? currentModifierType;
+  List<String>? steps;
 
   /// currentModifierType and currentModifier is an additional instruction on how to complete the current step.
   String? currentModifier;
@@ -67,6 +68,7 @@ class RouteProgressEvent {
       this.isProgressEvent,
       this.currentModifier,
       this.currentModifierType,
+      this.steps,
       this.distanceToNextTurn});
 
   RouteProgressEvent.fromJson(Map<String, dynamic> json) {
@@ -113,5 +115,6 @@ class RouteProgressEvent {
         .toList();
     legIndex = json['legIndex'];
     stepIndex = json['stepIndex'];
+    steps = (json['steps'] as List?)?.map((e) => e.toString()).toList();
   }
 }

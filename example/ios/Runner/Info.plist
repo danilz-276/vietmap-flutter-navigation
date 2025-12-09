@@ -61,8 +61,8 @@
 	<key>VietMapAPIBaseURL</key>
 	<string>https://maps.vietmap.vn/api/navigations/route/</string>
 	<key>VietMapAccessToken</key>
-	<string>YOUR_API_KEY_HERE</string>
+	<string>ef6433bbc60792c5c02d4ce254bea302dfb99b8b42180f4c</string>
 	<key>VietMapURL</key>
-	<string>https://maps.vietmap.vn/api/maps/light/styles.json?apikey=YOUR_API_KEY_HERE</string>
+	<string>https://maps.vietmap.vn/api/maps/light/styles.json?apikey=ef6433bbc60792c5c02d4ce254bea302dfb99b8b42180f4c</string>
 </dict>
 </plist>

@@ -1,3 +1,4 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:vietmap_gl_platform_interface/vietmap_gl_platform_interface.dart';
 
 class DirectionRoute {
@@ -77,6 +78,11 @@ class DirectionRoute {
 
     return coordinates;
   }
+
+  @override
+  String toString() {
+    return 'DirectionRoute(routeIndex: $routeIndex, distance: $distance, duration: $duration, geometry: $geometry, weight: $weight, weightName: $weightName, legs: $legs, routeOptions: $routeOptions, voiceLocale: $voiceLocale)';
+  }
 }
 
 class Legs {
@@ -108,6 +114,11 @@ class Legs {
       data['steps'] = steps!.map((v) => v.toJson()).toList();
     }
     return data;
+  }
+
+  @override
+  String toString() {
+    return 'Legs(distance: $distance, duration: $duration, summary: $summary, steps: $steps)';
   }
 }
 
@@ -195,6 +206,11 @@ class Steps {
     }
     data['exits'] = exits;
     return data;
+  }
+
+  @override
+  String toString() {
+    return 'Steps(distance: $distance, duration: $duration, geometry: $geometry, name: $name, mode: $mode, maneuver: $maneuver, voiceInstructions: $voiceInstructions, bannerInstructions: $bannerInstructions, drivingSide: $drivingSide, weight: $weight, intersections: $intersections, exits: $exits)';
   }
 }
 

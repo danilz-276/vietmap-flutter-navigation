@@ -37,7 +37,6 @@ class BottomActionView extends StatelessWidget {
             children: [
               recenterButton,
               Container(
-                height: 100,
                 width: MediaQuery.of(context).size.width,
                 decoration: const BoxDecoration(
                     color: Colors.white,

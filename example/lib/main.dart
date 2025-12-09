@@ -1,12 +1,12 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:math' hide log;
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:flutter/material.dart';
-import 'dart:async';
-
-import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:vietmap_flutter_navigation/vietmap_flutter_navigation.dart';
 
 import 'components/bottom_sheet_address_info.dart';
@@ -40,8 +40,8 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
   final _vietmapNavigationPlugin = VietMapNavigationPlugin();
 
   List<LatLng> waypoints = [
-    const LatLng(10.759091, 106.675817),
-    const LatLng(10.762528, 106.653099)
+    const LatLng(22.762528, 106.653099),
+    const LatLng(22.762528, 106.653099)
   ];
   Widget instructionImage = const SizedBox.shrink();
   String guideDirection = "";
@@ -52,28 +52,39 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
   FocusNode focusNode = FocusNode();
   @override
   void initState() {
+    initialize();
+
     super.initState();
 
-    initialize();
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
       Geolocator.requestPermission();
+      var x = await Geolocator.getCurrentPosition();
+      print('latlng $x');
     });
+  }
+
+  Future<Uint8List> loadPngFromAssets(String path) async {
+    final ByteData data = await rootBundle.load(path);
+    return data.buffer.asUint8List();
   }
 
   Future<void> initialize() async {
     if (!mounted) return;
 
     _navigationOption = _vietmapNavigationPlugin.getDefaultOptions();
-    _navigationOption.simulateRoute = false;
-
-    _navigationOption.apiKey = 'YOUR_API_KEY_HERE';
+    _navigationOption.initialLatitude = 22.762528;
+    _navigationOption.initialLongitude = 106.653099;
+    _navigationOption.zoom = 4.5;
+    _navigationOption.apiKey =
+        'ef6433bbc60792c5c02d4ce254bea302dfb99b8b42180f4c';
     _navigationOption.mapStyle =
-        "https://maps.vietmap.vn/api/maps/light/styles.json?apikey=YOUR_API_KEY_HERE";
+        "https://maps.vietmap.vn/maps/styles/tm/style.json?apikey=ef6433bbc60792c5c02d4ce254bea302dfb99b8b42180f4c";
+    // final Uint8List imageBytes = await loadPngFromAssets('assets/50.png');
+    // _navigationOption.isCustomizeUI = true;
+    // _navigationOption.customLocationCenterIcon = imageBytes;
 
     _vietmapNavigationPlugin.setDefaultOptions(_navigationOption);
   }
-
-  MapOptions? options;
 
   @override
   Widget build(BuildContext context) {
@@ -83,29 +94,38 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
         children: [
           FloatingActionButton(
             onPressed: () {
+              // _controller?.selectRoute(index: 0);
+              _controller?.recenter();
+            },
+            child: const Icon(Icons.center_focus_strong),
+          ),
+          FloatingActionButton(
+            onPressed: () {
+              // _controller?.selectRoute(index: 0);
               _controller?.moveCamera(
                   latLng: const LatLng(22.762528, 106.653099),
-                  zoom: 8,
+                  zoom: 16,
                   tilt: 0,
                   bearing: 0);
             },
-            child: const Icon(Icons.animation),
+            child: const Icon(Icons.center_focus_strong),
           ),
           // AbsorbPointer()
           FloatingActionButton(
             onPressed: () async {
-              await _controller?.addImageMarkers([
-                NavigationMarker(
-                    width: 120,
-                    height: 120,
-                    imagePath: 'assets/50.png',
-                    latLng: const LatLng(10.762528, 106.653099)),
-                NavigationMarker(
-                    imagePath: 'assets/40.png',
-                    latLng: const LatLng(10.762528, 106.753099),
-                    width: 80,
-                    height: 80),
-              ]);
+              _controller?.selectRoute(index: 1);
+              // await _controller?.addImageMarkers([
+              //   NavigationMarker(
+              //       width: 120,
+              //       height: 120,
+              //       imagePath: 'assets/50.png',
+              //       latLng: const LatLng(10.762528, 106.653099)),
+              //   NavigationMarker(
+              //       imagePath: 'assets/40.png',
+              //       latLng: const LatLng(10.762528, 106.753099),
+              //       width: 80,
+              //       height: 80),
+              // ]);
             },
             child: const Icon(Icons.animation),
           ),
@@ -132,6 +152,7 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
               },
               onMapCreated: (p0) {
                 _controller = p0;
+                setState(() {});
               },
               onMapMove: () => _showRecenterButton(),
               onRouteBuilt: (p0) {
@@ -140,6 +161,9 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
                   _isRouteBuilt = true;
                 });
                 debugPrint(p0.geometry);
+              },
+              onRoutesBuilt: (p0) {
+                print(p0.length);
               },
               onMapRendered: () async {},
               onMapLongClick: (LatLng? latLng, Point? point) async {
@@ -246,7 +270,11 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
                         if (data?.lat != null) {
                           waypoints.add(LatLng(data?.lat ?? 0, data?.lng ?? 0));
                         }
-                        _controller?.buildRoute(waypoints: waypoints);
+
+                        _controller?.buildRoute(
+                          waypoints: waypoints,
+                          profile: DrivingProfile.walking,
+                        );
                       },
                     )),
             _isRouteBuilt && !_isRunning
@@ -367,7 +395,10 @@ class _VietMapNavigationScreenState extends State<VietMapNavigationScreen> {
                   waypoints.add(LatLng(
                       data.lat?.toDouble() ?? 0, data.lng?.toDouble() ?? 0));
                 }
-                _controller?.buildRoute(waypoints: waypoints);
+                _controller?.buildRoute(
+                  waypoints: waypoints,
+                  profile: DrivingProfile.walking,
+                );
                 if (!mounted) return;
                 Navigator.pop(context);
               },
