@@ -32,13 +32,10 @@ public func encodeRoute(route: Route) -> String {
     }
     return "{}"
 }
-    // Encode array of routes
 func encodeRoutes(routes: [Route]) -> String {
     let encodedRoutes = routes.map { encodeRoute(route: $0) }
     return "[\(encodedRoutes.joined(separator: ","))]"
 }
-
-
 func convertRouteOption(route: Route) -> [String: Any] {
     return [
         "baseUrl": route.apiEndpoint?.description ?? "",
@@ -184,6 +181,12 @@ func convertComponent(components: [VietMapDirections.ComponentRepresentable]) ->
 
 // MARK: encode route progress
 func encodeRouteProgress(routeProgress: RouteProgress,location: CLLocation,rawLocation: CLLocation) -> String {
+
+
+    print("=== CURRENT STEP PROGRESS ===")
+    dumpObject(routeProgress.currentLegProgress.currentStepProgress)
+
+    
     // TODO: Add parameter on routeDictionary.
     let locationDictionary:[String:Any] = [
         "latitude":location.coordinate.latitude
@@ -213,13 +216,18 @@ func encodeRouteProgress(routeProgress: RouteProgress,location: CLLocation,rawLo
         "durationRemaining": routeProgress.durationRemaining,
         "distanceTraveled": routeProgress.distanceTraveled,
         "legIndex": routeProgress.legIndex,
+        "stepIndex": routeProgress.currentLegProgress.stepIndex,
         "currentLegDistanceRemaining": routeProgress.currentLegProgress.distanceRemaining,
         "currentLegDistanceTraveled": routeProgress.currentLegProgress.distanceTraveled,
         "currentStepInstruction": routeProgress.currentLegProgress.currentStep.instructions,
         "distanceToNextTurn": routeProgress.currentLegProgress.currentStepProgress.distanceRemaining,
         "currentModifier": routeProgress.currentLegProgress.currentStepProgress.step.instructionsDisplayedAlongStep?.last?.primaryInstruction.maneuverDirection.description ?? "",
         "currentModifierType": routeProgress.currentLegProgress.currentStepProgress.step.instructionsDisplayedAlongStep?.last?.primaryInstruction.maneuverType.description ?? "",
+        "steps": routeProgress.currentLegProgress.leg.steps.map { step in
+            step.instructions
+        },
         "currentLeg": [
+            "name": routeProgress.currentLeg.name,
             "distance": routeProgress.currentLeg.distance,
             "expectedTravelTime": routeProgress.currentLeg.expectedTravelTime,
             "steps": convertStep(steps: routeProgress.currentLeg.steps)
@@ -233,7 +241,16 @@ func encodeRouteProgress(routeProgress: RouteProgress,location: CLLocation,rawLo
     }
     return "{}"
 }
-
+func dumpObject(_ object: Any) {
+    let mirror = Mirror(reflecting: object)
+    print("----- Dump: \(mirror.subjectType) -----")
+    for child in mirror.children {
+        if let label = child.label {
+            print("\(label): \(child.value)")
+        }
+    }
+    print("---------------------------------------")
+}
 func convertStep(steps: [VietMapDirections.RouteStep]) -> Array<Any> {
     var result: [Any] = []
     

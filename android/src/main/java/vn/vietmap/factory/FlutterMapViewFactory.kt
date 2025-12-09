@@ -11,9 +11,6 @@ import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.location.Location
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.util.Log
 import android.view.View
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -45,7 +42,6 @@ import vn.vietmap.models.VietMapEvents
 import vn.vietmap.models.VietMapLocation
 import vn.vietmap.models.VietMapRouteProgressEvent
 import vn.vietmap.navigation_plugin.LifecycleProvider
-import vn.vietmap.navigation_plugin.R
 import vn.vietmap.navigation_plugin.VietMapNavigationPlugin
 import vn.vietmap.services.android.navigation.ui.v5.ThemeSwitcher
 import vn.vietmap.services.android.navigation.ui.v5.camera.CameraOverviewCancelableCallback
@@ -97,6 +93,7 @@ import vn.vietmap.vietmapsdk.style.layers.SymbolLayer
 import vn.vietmap.vietmapsdk.style.sources.GeoJsonSource
 import java.util.*
 import kotlin.math.*
+
 
 class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallback,
     ProgressChangeListener,
@@ -158,7 +155,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         viewId: Int,
         args: Any?,
         lifecycle: LifecycleProvider,
-        activity: Activity?
+        activity: Activity?,
     ) {
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.R) {
@@ -250,11 +247,9 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                     result.error("INVALID_ARGUMENT", "Index is required", null)
                 }
             }
-
             "buildAndStartNavigation" -> {
                 buildRouteAndStartNavigation(methodCall, result)
             }
-
 
             "clearRoute" -> {
                 clearRoute(result)
@@ -491,7 +486,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     private fun buildRouteAndStartNavigation(
-        methodCall: MethodCall, result: MethodChannel.Result
+        methodCall: MethodCall, result: MethodChannel.Result,
     ) {
         isNavigationCanceled = false
         isNavigationInProgress = false
@@ -528,7 +523,6 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         result.success(true)
         PluginUtilities.sendEvent(VietMapEvents.NAVIGATION_CANCELLED)
     }
-
 
     private fun startNavigation(methodCall: MethodCall, result: MethodChannel.Result) {
 
@@ -772,7 +766,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         if (vietmapGL != null) {
             val routeStyleRes = ThemeSwitcher.retrieveNavigationViewStyle(
                         mapView!!.context,
-                        R.attr.navigationViewRouteStyle
+                vn.vietmap.services.android.navigation.R.attr.navigationViewRouteStyle
                     )
             navigationMapRoute =
                         NavigationMapRoute(
@@ -784,7 +778,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                         )
         }
 
-        navigationMapRoute?.setOnRouteSelectionChangeListener {
+         navigationMapRoute?.setOnRouteSelectionChangeListener {
             routeClicked = true
 
             reorderRoutesAndEmit(it)
@@ -840,7 +834,6 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
             )
         }
     }
-
 
     override fun onMapLongClick(point: LatLng): Boolean {
         val pointf = vietmapGL!!.projection.toScreenLocation(point)
@@ -918,7 +911,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     private fun getRoute(
-        context: Context, isStartNavigation: Boolean, bearing: Float?, profile: String
+        context: Context, isStartNavigation: Boolean, bearing: Float?, profile: String,
     ) {
 
         if (!PluginUtilities.isNetworkAvailable(context)) {
@@ -938,16 +931,16 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
             ///walking
             ///motorcycle
             .profile(profile).build()
+
         builder.getRoute(object : Callback<DirectionsResponse> {
             override fun onResponse(
-                call: Call<DirectionsResponse?>, response: Response<DirectionsResponse?>
+                call: Call<DirectionsResponse>, response: Response<DirectionsResponse>,
             ) {
                 if (response.body() == null || response.body()!!.routes().size < 1) {
                     PluginUtilities.sendEvent(VietMapEvents.ROUTE_BUILD_FAILED, "No routes found")
                     return
                 }
                 directionsRoutes = response.body()!!.routes()
-
                 currentRoute = if (directionsRoutes!!.size <= primaryRouteIndex) {
                     directionsRoutes!![0]
                 } else {
@@ -956,14 +949,13 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
 
                 PluginUtilities.sendEvent(VietMapEvents.ROUTE_BUILT, "${currentRoute?.toJson()}")
 
-
                 // Draw the route on the map
                 if (navigationMapRoute != null) {
                     navigationMapRoute?.removeRoute()
                 } else {
                     val routeStyleRes = ThemeSwitcher.retrieveNavigationViewStyle(
                         mapView!!.context,
-                        R.attr.navigationViewRouteStyle
+                        vn.vietmap.services.android.navigation.R.attr.navigationViewRouteStyle
                     )
                     navigationMapRoute =
                         NavigationMapRoute(
@@ -981,10 +973,6 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
                 } else {
                     navigationMapRoute?.addRoute(currentRoute)
                 }
-                PluginUtilities.sendEvent(
-                    VietMapEvents.ROUTES_BUILT,
-                    Gson().toJson(directionsRoutes)
-                )
 
 
                 isBuildingRoute = false
@@ -1006,7 +994,8 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
             }
         })
     }
-   private fun moveCameraToOriginOfRoute() {
+
+    private fun moveCameraToOriginOfRoute() {
         currentRoute?.let {
             try {
                 val originCoordinate = it.routeOptions()?.coordinates()?.get(0)
@@ -1257,7 +1246,6 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
         return true
     }
 
-
     private fun snapLocationLatLng(location: Location, stepCoordinates: List<Point>): Location? {
         val snappedLocation = Location(location)
         val locationToPoint = Point.fromLngLat(location.longitude, location.latitude)
@@ -1286,7 +1274,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     override fun onMilestoneEvent(
-        routeProgress: RouteProgress, instruction: String, milestone: Milestone
+        routeProgress: RouteProgress, instruction: String, milestone: Milestone,
     ) {
 
         if (voiceInstructionsEnabled) {
@@ -1541,7 +1529,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     private fun animateCameraForRouteOverview(
-        routeInformation: RouteInformation, padding: IntArray
+        routeInformation: RouteInformation, padding: IntArray,
     ) {
         val cameraEngine = navigation?.cameraEngine
         val routePoints = cameraEngine?.overview(routeInformation)
@@ -1567,7 +1555,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     private fun buildOverviewCameraUpdate(
-        padding: IntArray, routePoints: List<Point>
+        padding: IntArray, routePoints: List<Point>,
     ): CameraUpdate {
         val routeBounds = convertRoutePointsToLatLngBounds(routePoints)
         return newLatLngBounds(
@@ -1625,7 +1613,7 @@ class FlutterMapViewFactory : PlatformView, MethodCallHandler, OnMapReadyCallbac
     }
 
     fun calculateInSampleSize(
-        options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int
+        options: BitmapFactory.Options, reqWidth: Int, reqHeight: Int,
     ): Int {
         // Raw height and width of image
         val (height: Int, width: Int) = options.run { outHeight to outWidth }

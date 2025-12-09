@@ -124,9 +124,9 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
                 {
                     strongSelf.moveCameraToCoordinates(latitude: latitude!, longitude: longitude!)
                     
-//                    strongSelf.navigationMapView.tracksUserCourse = false
-//                    
-//                    strongSelf.navigationMapView.showsUserLocation = false
+                    // strongSelf.navigationMapView.tracksUserCourse = false
+                    
+                    // strongSelf.navigationMapView.showsUserLocation = false
                 }
             }
             else if (call.method == "animateCamera"){
@@ -142,10 +142,10 @@ public class FlutterMapNavigationView : NavigationFactory, FlutterPlatformView
                     let camera = MLNMapCamera(lookingAtCenter: CLLocationCoordinate2D(latitude: latitude!, longitude: longitude!), acrossDistance:  altitude ?? 250, pitch: tilt ?? 0, heading: bearing ?? 0)
                     
                     strongSelf.navigationMapView.setCamera(camera, withDuration: 1, animationTimingFunction: nil)
-//                    strongSelf.navigationMapView.tracksUserCourse = false
-//                     
-//                    
-//                    strongSelf.navigationMapView.showsUserLocation = false
+                    strongSelf.navigationMapView.tracksUserCourse = false
+                     
+                    
+                    strongSelf.navigationMapView.showsUserLocation = false
 //                    strongSelf.navigationMapView.setOverheadCameraView(from: strongSelf._wayPoints.first!.coordinate, along: strongSelf.coordinates ?? [], for: strongSelf.overheadInsets)
                 }
             } 

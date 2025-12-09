@@ -13,10 +13,10 @@ enum MapEventType: String, Codable
     case onMapRendered
     case routeBuilding
     case routeBuilt
-    case routesBuilt
-    case selectRoute
     case routeBuildFailed
     case progressChange
+    case routesBuilt
+    case selectRoute
     case userOffRoute
     case milestoneEvent
     case navigationRunning
